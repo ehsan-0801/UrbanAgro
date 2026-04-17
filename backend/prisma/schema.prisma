@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  VENDOR
+  CUSTOMER
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum CertificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+model User {
+  id        String     @id @default(uuid())
+  name      String
+  email     String     @unique
+  password  String
+  role      Role       @default(CUSTOMER)
+  status    UserStatus @default(ACTIVE)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  vendorProfile VendorProfile?
+  orders        Order[]
+  posts         CommunityPost[]
+  rentals       Rental[]
+
+  @@index([email])
+  @@index([role])
+}
+
+model VendorProfile {
+  id                  String              @id @default(uuid())
+  userId              String              @unique
+  farmName            String
+  farmLocation        String
+  certificationStatus CertificationStatus @default(PENDING)
+  description         String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  produces       Produce[]
+  rentalSpaces   RentalSpace[]
+  certifications SustainabilityCert[]
+  orders         Order[]
+
+  @@index([userId])
+  @@index([certificationStatus])
+}
+
+model Produce {
+  id                  String              @id @default(uuid())
+  vendorId            String
+  name                String
+  description         String
+  price               Float
+  category            String
+  certificationStatus CertificationStatus @default(PENDING)
+  availableQuantity   Int
+  imageUrl            String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  vendor VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@index([vendorId])
+  @@index([category])
+  @@index([certificationStatus])
+}
+
+model RentalSpace {
+  id          String   @id @default(uuid())
+  vendorId    String
+  location    String
+  size        String
+  price       Float
+  description String?
+  isAvailable Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  vendor  VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  rentals Rental[]
+
+  @@index([vendorId])
+  @@index([location])
+  @@index([isAvailable])
+}
+
+model Rental {
+  id            String   @id @default(uuid())
+  userId        String
+  rentalSpaceId String
+  startDate     DateTime
+  endDate       DateTime
+  status        String   @default("ACTIVE")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rentalSpace RentalSpace @relation(fields: [rentalSpaceId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([rentalSpaceId])
+}
+
+model Order {
+  id        String      @id @default(uuid())
+  userId    String
+  produceId String
+  vendorId  String
+  quantity  Int         @default(1)
+  totalPrice Float
+  status    OrderStatus @default(PENDING)
+  orderDate DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  produce Produce       @relation(fields: [produceId], references: [id], onDelete: Cascade)
+  vendor  VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([produceId])
+  @@index([vendorId])
+  @@index([status])
+}
+
+model CommunityPost {
+  id          String   @id @default(uuid())
+  userId      String
+  postContent String   @db.Text
+  postDate    DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([postDate])
+}
+
+model SustainabilityCert {
+  id                String              @id @default(uuid())
+  vendorId          String
+  certifyingAgency  String
+  certificationDate DateTime
+  expiryDate        DateTime?
+  status            CertificationStatus @default(PENDING)
+  documentUrl       String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  vendor VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId])
+  @@index([status])
+}
+
+model PlantTracking {
+  id           String   @id @default(uuid())
+  rentalId     String
+  plantName    String
+  plantType    String
+  plantedDate  DateTime
+  healthStatus String   @default("HEALTHY")
+  growthStage  String   @default("SEEDLING")
+  harvestDate  DateTime?
+  notes        String?  @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([rentalId])
+  @@index([healthStatus])
+}
