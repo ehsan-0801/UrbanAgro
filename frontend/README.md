@@ -17,7 +17,7 @@ A modern, responsive Next.js frontend for the Interactive Urban Farming Platform
 
 - Node.js (v18 or higher)
 - npm or yarn
-- Backend API running on http://localhost:5000
+- Backend API running on http://localhost:5001
 
 ## 🛠️ Installation
 
@@ -38,7 +38,7 @@ A modern, responsive Next.js frontend for the Interactive Urban Farming Platform
    
    Edit `.env.local`:
    ```env
-   NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+   NEXT_PUBLIC_API_URL=http://localhost:5001/api/v1
    ```
 
 4. **Run the development server**

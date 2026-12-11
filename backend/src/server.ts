@@ -1,6 +1,8 @@
 import app from './app';
 import { config } from './config/env';
 import prisma from './config/prisma';
+import { createServer } from 'http';
+import { initSocket } from './realtime/socket';
 
 const PORT = config.port;
 
@@ -10,8 +12,11 @@ const startServer = async () => {
     await prisma.$connect();
     console.log('✅ Database connected successfully');
 
+    const server = createServer(app);
+    initSocket(server);
+
     // Start server
-    app.listen(PORT, () => {
+    server.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
       console.log(`📍 Environment: ${config.nodeEnv}`);
       console.log(`🔗 Health check: http://localhost:${PORT}/health`);

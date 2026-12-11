@@ -266,6 +266,7 @@ npm test
 
 ## 📚 Documentation
 
+- [Vercel Deployment Guide](./DEPLOYMENT_GUIDE_VERCEL.md) - **Frontend on Vercel + backend deployment flow**
 - [Backend README](./backend/README.md)
 - [Frontend README](./frontend/README.md)
 - [UrbanAgro Status Report](./URBANAGRO_STATUS_REPORT.md) - **Comprehensive project status**

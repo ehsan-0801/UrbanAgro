@@ -125,6 +125,7 @@ model Rental {
 
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   rentalSpace RentalSpace @relation(fields: [rentalSpaceId], references: [id], onDelete: Cascade)
+  plantTrackings PlantTracking[]
 
   @@index([userId])
   @@index([rentalSpaceId])
@@ -193,6 +194,8 @@ model PlantTracking {
   notes        String?  @db.Text
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  rental Rental @relation(fields: [rentalId], references: [id], onDelete: Cascade)
 
   @@index([rentalId])
   @@index([healthStatus])

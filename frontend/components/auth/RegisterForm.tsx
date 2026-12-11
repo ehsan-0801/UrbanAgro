@@ -10,7 +10,7 @@ import { authApi } from '@/lib/api/auth';
 import { useAuthStore } from '@/store/authStore';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { Role } from '@/types';
+import { getApiErrorMessage } from '@/lib/api/error';
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -49,8 +49,8 @@ export const RegisterForm: React.FC = () => {
       } else {
         toast.error(response.message || 'Registration failed');
       }
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Registration failed');
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, 'Registration failed'));
     } finally {
       setIsLoading(false);
     }
@@ -87,7 +87,7 @@ export const RegisterForm: React.FC = () => {
           I want to
         </label>
         <select
-          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+          className="min-h-11 w-full rounded-lg border border-black/30 bg-white px-3 py-2 text-black shadow-sm focus:border-black focus:outline-none focus:ring-2 focus:ring-[#1f7a4d]/25"
           {...register('role')}
         >
           <option value="CUSTOMER">Buy produce & rent spaces</option>

@@ -63,22 +63,22 @@ class ApiClient {
     }
   }
 
-  public async get<T>(url: string, params?: any): Promise<ApiResponse<T>> {
+  public async get<T>(url: string, params?: Record<string, unknown>): Promise<ApiResponse<T>> {
     const response = await this.client.get<ApiResponse<T>>(url, { params });
     return response.data;
   }
 
-  public async post<T>(url: string, data?: any): Promise<ApiResponse<T>> {
+  public async post<T>(url: string, data?: unknown): Promise<ApiResponse<T>> {
     const response = await this.client.post<ApiResponse<T>>(url, data);
     return response.data;
   }
 
-  public async put<T>(url: string, data?: any): Promise<ApiResponse<T>> {
+  public async put<T>(url: string, data?: unknown): Promise<ApiResponse<T>> {
     const response = await this.client.put<ApiResponse<T>>(url, data);
     return response.data;
   }
 
-  public async patch<T>(url: string, data?: any): Promise<ApiResponse<T>> {
+  public async patch<T>(url: string, data?: unknown): Promise<ApiResponse<T>> {
     const response = await this.client.patch<ApiResponse<T>>(url, data);
     return response.data;
   }

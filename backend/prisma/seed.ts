@@ -1,7 +1,13 @@
-import { PrismaClient } from '@prisma/client';
+import { OrderStatus, Prisma, PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
+
+type SeedVendor = Prisma.UserGetPayload<{
+  include: {
+    vendorProfile: true;
+  };
+}>;
 
 async function main() {
   console.log('🌱 Starting database seeding...');
@@ -32,8 +38,10 @@ async function main() {
   console.log('✅ Admin created');
 
   // Create 10 Vendors
-  const vendors = [];
+  const vendors: SeedVendor[] = [];
   for (let i = 1; i <= 10; i++) {
+    const certificationStatus =
+      i <= 4 ? 'APPROVED' : i <= 8 ? 'PENDING' : 'REJECTED';
     const vendor = await prisma.user.create({
       data: {
         name: `Vendor ${i}`,
@@ -45,7 +53,7 @@ async function main() {
           create: {
             farmName: `Urban Farm ${i}`,
             farmLocation: `Location ${i}, City`,
-            certificationStatus: i % 3 === 0 ? 'APPROVED' : 'PENDING',
+            certificationStatus,
             description: `A sustainable urban farm specializing in organic produce.`,
           },
         },
@@ -84,33 +92,38 @@ async function main() {
     Tools: ['Garden Trowel', 'Watering Can', 'Pruning Shears', 'Gloves', 'Rake'],
   };
 
+  const products: Awaited<ReturnType<typeof prisma.produce.create>>[] = [];
   let productCount = 0;
   for (const vendor of vendors) {
     for (let i = 0; i < 10; i++) {
       const category = categories[i % categories.length];
       const names = productNames[category as keyof typeof productNames];
       const name = names[i % names.length];
+      const vendorApproved =
+        vendor.vendorProfile!.certificationStatus === 'APPROVED';
 
-      await prisma.produce.create({
+      const product = await prisma.produce.create({
         data: {
           vendorId: vendor.vendorProfile!.id,
           name: `${name} - ${vendor.name}`,
           description: `Fresh organic ${name.toLowerCase()} from ${vendor.vendorProfile!.farmName}`,
-          price: Math.random() * 50 + 5,
+          price: Number((8 + i * 3.5 + productCount * 0.25).toFixed(2)),
           category,
-          certificationStatus: i % 2 === 0 ? 'APPROVED' : 'PENDING',
-          availableQuantity: Math.floor(Math.random() * 100) + 10,
+          certificationStatus: vendorApproved && i < 7 ? 'APPROVED' : 'PENDING',
+          availableQuantity: 25 + i * 5,
         },
       });
+      products.push(product);
       productCount++;
     }
   }
   console.log(`✅ ${productCount} Products created`);
 
   // Create Rental Spaces
+  const rentalSpaces = [];
   for (const vendor of vendors) {
     for (let i = 0; i < 3; i++) {
-      await prisma.rentalSpace.create({
+      const rentalSpace = await prisma.rentalSpace.create({
         data: {
           vendorId: vendor.vendorProfile!.id,
           location: `${vendor.vendorProfile!.farmLocation} - Plot ${i + 1}`,
@@ -120,6 +133,7 @@ async function main() {
           isAvailable: true,
         },
       });
+      rentalSpaces.push(rentalSpace);
     }
   }
   console.log('✅ Rental Spaces created');
@@ -137,6 +151,99 @@ async function main() {
     });
   }
   console.log('✅ Sustainability Certifications created');
+
+  // Create Customer Orders and reduce stock to match purchase history
+  const approvedProducts = products.filter(
+    (product) => product.certificationStatus === 'APPROVED'
+  );
+  let orderCount = 0;
+  for (let i = 0; i < 8; i++) {
+    const customer = customers[i % customers.length];
+    const product = approvedProducts[i % approvedProducts.length];
+    const quantity = (i % 3) + 1;
+
+    await prisma.order.create({
+      data: {
+        userId: customer.id,
+        produceId: product.id,
+        vendorId: product.vendorId,
+        quantity,
+        totalPrice: Number((product.price * quantity).toFixed(2)),
+        status: [
+          OrderStatus.PENDING,
+          OrderStatus.CONFIRMED,
+          OrderStatus.SHIPPED,
+          OrderStatus.DELIVERED,
+        ][i % 4],
+      },
+    });
+
+    await prisma.produce.update({
+      where: { id: product.id },
+      data: {
+        availableQuantity: {
+          decrement: quantity,
+        },
+      },
+    });
+    orderCount++;
+  }
+  console.log(`✅ ${orderCount} Orders created`);
+
+  // Create Booked Rentals and Plant Tracking records
+  const approvedRentalSpaces = rentalSpaces.filter((space) =>
+    vendors.some(
+      (vendor) =>
+        vendor.vendorProfile!.id === space.vendorId &&
+        vendor.vendorProfile!.certificationStatus === 'APPROVED'
+    )
+  );
+  const rentals = [];
+  for (let i = 0; i < 5; i++) {
+    const customer = customers[i % customers.length];
+    const rentalSpace = approvedRentalSpaces[i];
+
+    const rental = await prisma.rental.create({
+      data: {
+        userId: customer.id,
+        rentalSpaceId: rentalSpace.id,
+        startDate: new Date(Date.now() + i * 24 * 60 * 60 * 1000),
+        endDate: new Date(Date.now() + (30 + i) * 24 * 60 * 60 * 1000),
+        status: i === 4 ? 'PENDING' : 'ACTIVE',
+      },
+    });
+
+    await prisma.rentalSpace.update({
+      where: { id: rentalSpace.id },
+      data: { isAvailable: false },
+    });
+
+    rentals.push(rental);
+  }
+  console.log(`✅ ${rentals.length} Rentals created`);
+
+  const plantNames = [
+    ['Cherry Tomato', 'Tomato'],
+    ['Thai Basil', 'Herb'],
+    ['Butter Lettuce', 'Lettuce'],
+    ['Rainbow Carrot', 'Root vegetable'],
+    ['Spinach Patch', 'Leafy green'],
+  ];
+
+  for (let i = 0; i < rentals.length; i++) {
+    await prisma.plantTracking.create({
+      data: {
+        rentalId: rentals[i].id,
+        plantName: plantNames[i][0],
+        plantType: plantNames[i][1],
+        plantedDate: new Date(Date.now() - (12 + i) * 24 * 60 * 60 * 1000),
+        healthStatus: i === 3 ? 'NEEDS_ATTENTION' : 'HEALTHY',
+        growthStage: ['SEEDLING', 'VEGETATIVE', 'FLOWERING', 'VEGETATIVE', 'SEEDLING'][i],
+        notes: `Sample tracking note for ${plantNames[i][0]}.`,
+      },
+    });
+  }
+  console.log(`✅ ${rentals.length} Plant Tracking records created`);
 
   // Create Community Posts
   for (let i = 0; i < 20; i++) {
@@ -158,6 +265,9 @@ async function main() {
   console.log(`- ${productCount} Products`);
   console.log(`- 30 Rental Spaces`);
   console.log(`- 10 Certifications`);
+  console.log(`- ${orderCount} Orders`);
+  console.log(`- ${rentals.length} Rentals`);
+  console.log(`- ${rentals.length} Plant Tracking records`);
   console.log(`- 20 Community Posts`);
   console.log('\n🔑 Login Credentials:');
   console.log('Admin: admin@urbanfarm.com / password123');

@@ -25,6 +25,7 @@ export interface VendorProfile {
   description?: string;
   createdAt: string;
   updatedAt: string;
+  user?: User;
 }
 
 export interface Produce {
@@ -53,6 +54,18 @@ export interface RentalSpace {
   createdAt: string;
   updatedAt: string;
   vendor?: VendorProfile;
+}
+
+export interface Rental {
+  id: string;
+  userId: string;
+  rentalSpaceId: string;
+  startDate: string;
+  endDate: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  rentalSpace?: RentalSpace;
 }
 
 export interface Order {
@@ -88,13 +101,29 @@ export interface SustainabilityCert {
   documentUrl?: string;
   createdAt: string;
   updatedAt: string;
+  vendor?: VendorProfile;
 }
 
-export interface ApiResponse<T = any> {
+export interface PlantTracking {
+  id: string;
+  rentalId: string;
+  plantName: string;
+  plantType: string;
+  plantedDate: string;
+  healthStatus: string;
+  growthStage: string;
+  harvestDate?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  rental?: Rental;
+}
+
+export interface ApiResponse<T = unknown> {
   success: boolean;
   message: string;
   data?: T;
-  error?: any;
+  error?: unknown;
 }
 
 export interface AuthResponse {
@@ -119,10 +148,14 @@ export interface PaginationParams {
   limit?: number;
 }
 
-export interface PaginatedResponse<T> {
-  data: T[];
-  total: number;
+export interface PageMeta {
   page: number;
   limit: number;
+  total: number;
   totalPages: number;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  meta: PageMeta;
 }

@@ -10,6 +10,7 @@ import { authApi } from '@/lib/api/auth';
 import { useAuthStore } from '@/store/authStore';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { getApiErrorMessage } from '@/lib/api/error';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -43,8 +44,8 @@ export const LoginForm: React.FC = () => {
       } else {
         toast.error(response.message || 'Login failed');
       }
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Login failed');
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, 'Login failed'));
     } finally {
       setIsLoading(false);
     }

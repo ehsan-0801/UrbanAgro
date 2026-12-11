@@ -43,7 +43,7 @@ A comprehensive backend system for an Interactive Urban Farming Platform built w
    DATABASE_URL="postgresql://username:password@localhost:5432/urban_farming_db?schema=public"
    JWT_SECRET="your-super-secret-jwt-key"
    JWT_EXPIRES_IN="7d"
-   PORT=5000
+   PORT=5001
    NODE_ENV="development"
    ```
 
